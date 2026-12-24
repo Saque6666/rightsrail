@@ -1,7 +1,7 @@
 // RightsRail shared layout — deep purple/violet + gold/coral entertainment brand.
 // Every module is its own route/view/script; this file owns sidebar, app
 // header, public header, full footer, onboarding, dialog and toast.
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 export const BRAND = { name: 'RightsRail', tagline: 'Prove it. Claim it. Get paid.',
   purple: '#2a0a4a', violet: '#7c3aed', gold: '#f5b942', coral: '#ff6b5e', owner: 'SAQUE' };
 
@@ -39,6 +39,7 @@ export const MODULES = [
   { group: 'Revenue', items: [
     { key: 'payouts', href: '/payouts', icon: 'money', label: 'Payouts' },
     { key: 'reports', href: '/reports', icon: 'chart', label: 'Reports' },
+    { key: 'integrations', href: '/integrations', icon: 'search', label: 'Integrations' },
   ] },
   { group: 'Account', items: [
     { key: 'profile', href: '/profile', icon: 'user', label: 'Profile' },
@@ -120,6 +121,7 @@ ${MODULES.map((g) => `  <div class="side-group">${g.group}</div>\n` +
     g.items.map((i) => `  <a href="${i.href}" data-nav="${i.key}"${i.key === active ? ' class="active" aria-current="page"' : ''}>${icon(i.icon)}<span>${i.label}</span>${i.key === 'notifications' ? '<span class="nav-badge" id="sideNotifBadge" hidden></span>' : ''}</a>`).join('\n')).join('\n')}
   <div class="side-foot">RightsRail v${VERSION}<br>
   <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a><br>
+  <a href="/integrations">Integrations</a> · <button class="link-btn" type="button" id="tourRestart" style="padding:0">Take the tour</button><br>
   © 2026 RightsRail · SAQUE</div>
 </nav>`;
 }
@@ -171,7 +173,7 @@ export function siteFooter() {
     <nav aria-label="Product"><h4>Product</h4>
       <a href="/dashboard">Dashboard</a><a href="/works">Works registry</a>
       <a href="/claims">Claims</a><a href="/payouts">Payouts</a>
-      <a href="/setlists">Live setlists</a><a href="/reports">Reports</a></nav>
+      <a href="/setlists">Live setlists</a><a href="/reports">Reports</a><a href="/integrations">Integrations</a></nav>
     <nav aria-label="Workspace"><h4>Workspace</h4>
       <a href="/works/new">Register a work</a><a href="/claims/new">New claim</a>
       <a href="/notifications">Notifications</a><a href="/profile">Profile</a>

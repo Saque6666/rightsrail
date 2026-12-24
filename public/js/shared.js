@@ -127,6 +127,47 @@
     } else if (onboard) onboard.close();
   }));
 
+  // --- guided onboarding tour (replayable from Help / sidebar footer) ---
+  const TOUR_STEPS = [
+    { sel: '[data-nav="dashboard"]', title: 'Dashboard', text: 'Your control room: works, average metadata health, open claims and overdue payouts at a glance.' },
+    { sel: '[data-nav="works"]', title: 'Works registry', text: 'Register every work with ISRC/ISWC, creators and splits totalling exactly 100%. Import a whole catalogue by CSV.' },
+    { sel: '[data-nav="claims"]', title: 'Claims', text: 'Usage, piracy and AI-clone claims, routed by readiness — then export an evidence pack to submit yourself.' },
+    { sel: '[data-nav="payouts"]', title: 'Payouts', text: 'Expected, due-soon and overdue royalties in 1–30 / 31–60 / 60+ day aging buckets. Mark each received.' },
+    { sel: '[data-nav="reports"]', title: 'Reports & integrations', text: 'Health bands, claims mix and payout aging — exportable as CSV — plus mock Spotify, YouTube, MLC and CISAC matching.' },
+    { sel: '#installBtn', title: 'Install RightsRail', text: 'Install it for one-tap access that works offline. That is the tour — register your first work to start.' },
+  ];
+  function startTour() {
+    let i = 0;
+    const pop = document.createElement('div');
+    pop.className = 'tour-pop'; pop.id = 'tourPop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'RightsRail tour');
+    document.body.appendChild(pop);
+    const render = () => {
+      $$('.tour-highlight').forEach((el) => el.classList.remove('tour-highlight'));
+      const step = TOUR_STEPS[i];
+      const el = document.querySelector(step.sel);
+      if (el) { el.classList.add('tour-highlight'); el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      pop.innerHTML = `<p class="mut">Step ${i + 1} of ${TOUR_STEPS.length}</p><h3>${esc(step.title)}</h3><p>${esc(step.text)}</p>
+        <div class="toolbar" style="margin-bottom:0">
+          ${i ? '<button class="btn ghost" type="button" data-tour="back">Back</button>' : ''}
+          <button class="btn" type="button" data-tour="next">${i === TOUR_STEPS.length - 1 ? 'Finish' : 'Next'}</button>
+          <button class="btn ghost" type="button" data-tour="skip">Skip tour</button>
+        </div>`;
+      pop.querySelector('[data-tour="next"]').addEventListener('click', () => { i++; i >= TOUR_STEPS.length ? endTour() : render(); });
+      const back = pop.querySelector('[data-tour="back"]');
+      if (back) back.addEventListener('click', () => { i--; render(); });
+      pop.querySelector('[data-tour="skip"]').addEventListener('click', endTour);
+    };
+    const endTour = () => {
+      $$('.tour-highlight').forEach((el) => el.classList.remove('tour-highlight'));
+      store.set('tour-done', true); pop.remove();
+    };
+    render();
+  }
+  const tourBtn = $('#tourBtn'), tourRestart = $('#tourRestart');
+  if (tourBtn) tourBtn.addEventListener('click', startTour);
+  if (tourRestart) tourRestart.addEventListener('click', startTour);
+  window.RR.startTour = startTour;
+
   // --- install popup: engagement-gated, cooldown, iOS instructions ---
   let deferredPrompt = null;
   const installState = () => store.get('install', { dismissedAt: 0, dismissCount: 0, installed: false, views: 0, engaged: false });
@@ -191,5 +232,5 @@
   if (installBtn) installBtn.addEventListener('click', promptInstall);
   if (window.RightsRailInstallCore && /iPhone|iPad|iPod/.test(navigator.userAgent)) maybeShowInstall();
 
-  window.RR = { $, $$, esc, money, api, toast, showError, store, healthPill, healthBar, emptyState, loadAlerts, promptInstall, markEngaged };
+  window.RR = { $, $$, esc, money, api, toast, showError, store, healthPill, healthBar, emptyState, loadAlerts, promptInstall, markEngaged, startTour };
 })();

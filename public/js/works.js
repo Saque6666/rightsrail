@@ -24,5 +24,18 @@
   let t;
   for (const id of ['#q', '#type', '#status', '#sort'])
     $(id).addEventListener('input', () => { clearTimeout(t); t = setTimeout(load, 200); });
+  const file = $('#csvFile');
+  if (file) file.addEventListener('change', async () => {
+    const f = file.files[0]; if (!f) return;
+    const csv = await f.text();
+    $('#importResult').innerHTML = '<p class="mut">Importing…</p>';
+    try {
+      const r = await api('/api/works/import', { method: 'POST', body: JSON.stringify({ csv }) });
+      $('#importResult').innerHTML = `<div class="notice ${r.skipped ? 'coral' : ''}"><b>Imported ${r.created} work(s)</b>${r.skipped ? ` · skipped ${r.skipped} row(s)` : ''}.
+        ${r.errors.length ? '<br>' + r.errors.map((e) => `Row ${e.row}${e.title ? ` “${esc(e.title)}”` : ''}: ${esc(e.message)}`).join('<br>') : ''}</div>`;
+      if (r.created) { toast(`Imported ${r.created} work(s)`); load(); }
+    } catch (e) { $('#importResult').innerHTML = `<div class="notice coral">${esc(e.message)}</div>`; }
+    file.value = '';
+  });
   load();
 })();

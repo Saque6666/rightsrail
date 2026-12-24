@@ -10,7 +10,10 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, extname } from 'node:path';
 import { Store, ValidationError, publicWork, publicClaim, publicPayout,
-  filterWorks, filterClaims, worksToCsv, seedSample, metadataHealth, claimRouting, payoutAging } from './core.mjs';
+  filterWorks, filterClaims, worksToCsv, claimsToCsv, payoutsToCsv, reportsToCsv,
+  WORKS_CSV_TEMPLATE, importWorks, listIntegrations, integrationSync,
+  seedSample, metadataHealth, claimRouting, payoutAging } from './core.mjs';
+import { authStatus, verifyToken, issueDemoApiKey } from './auth.mjs';
 import { renderAppPage, renderSitePage, VERSION } from './layout.mjs';
 
 export { VERSION };
@@ -19,6 +22,10 @@ const json = (res, code, body) => { res.writeHead(code, { 'content-type': 'appli
 const readBody = (req) => new Promise((resolve, reject) => {
   let s = ''; req.on('data', (d) => { s += d; if (s.length > 1e6) reject(new ValidationError('body too large')); });
   req.on('end', () => { try { resolve(s ? JSON.parse(s) : {}); } catch { reject(new ValidationError('invalid JSON')); } });
+});
+const readRaw = (req) => new Promise((resolve, reject) => {
+  let s = ''; req.on('data', (d) => { s += d; if (s.length > 2e6) reject(new ValidationError('body too large')); });
+  req.on('end', () => resolve(s));
 });
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.webmanifest': 'application/manifest+json; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml' };
@@ -66,6 +73,9 @@ export const PAGES = {
   '/reports': { file: 'reports.html', script: 'reports.js', active: 'reports',
     title: 'Reports', description: 'Metadata health bands, claims by kind/status and payout aging analytics.',
     breadcrumb: [{ label: 'Dashboard', href: '/dashboard' }, { label: 'Reports' }] },
+  '/integrations': { file: 'integrations.html', script: 'integrations.js', active: 'integrations',
+    title: 'Integrations', description: 'Mock Spotify, YouTube, MLC and CISAC matching — simulated, no live accounts.',
+    breadcrumb: [{ label: 'Dashboard', href: '/dashboard' }, { label: 'Integrations' }] },
   '/settings': { file: 'settings.html', script: 'settings.js', active: 'settings',
     title: 'Settings', description: 'Install RightsRail, preferences and honest storage notes.',
     breadcrumb: [{ label: 'Dashboard', href: '/dashboard' }, { label: 'Settings' }] },
@@ -123,13 +133,16 @@ export function createApp({ dataFile = process.env.RIGHTSRAIL_DATA || (process.e
       if (p === '/api/health') return json(res, 200, { ok: true, service: 'rightsrail', version: VERSION,
         tagline: 'Prove it. Claim it. Get paid.',
         features: ['works-registry', 'ownership-splits-100', 'metadata-health', 'claims-evidence-packs',
-          'ai-clone-claims', 'live-setlists', 'payout-aging', 'evidence-pack-export', 'csv-export'],
+          'ai-clone-claims', 'live-setlists', 'payout-aging', 'evidence-pack-export', 'csv-export',
+          'csv-import', 'reports-csv-export', 'mock-integrations', 'onboarding-tour', 'auth-stub'],
         pwa: true, architecture: 'multi-page',
         limits: ['demo/ephemeral storage', 'no real auth/DB', 'no legal advice', 'claims are evidence packs, not takedown filing'],
         routes: [...Object.keys(PAGES), '/works/:id'] });
+      if (p === '/api/auth/status') return json(res, 200, authStatus());
+      if (p === '/api/auth/demo-key' && req.method === 'POST') return json(res, 200, issueDemoApiKey());
 
-      if (process.env.RIGHTSRAIL_TOKEN && req.headers['x-rightsrail-token'] !== process.env.RIGHTSRAIL_TOKEN)
-        return json(res, 401, { error: 'missing/invalid x-rightsrail-token' });
+      const auth = verifyToken(req);
+      if (!auth.ok) return json(res, 401, { error: auth.error });
 
       if (p === '/api/works' && req.method === 'GET') {
         const rows = filterWorks(store.listWorks(), { q: url.searchParams.get('q') || '',
@@ -183,6 +196,41 @@ export function createApp({ dataFile = process.env.RIGHTSRAIL_DATA || (process.e
         res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8',
           'content-disposition': 'attachment; filename="rightsrail-works.csv"', 'cache-control': 'no-store' });
         return res.end(worksToCsv(rows));
+      }
+      if (p === '/api/works/template.csv' && req.method === 'GET') {
+        res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8',
+          'content-disposition': 'attachment; filename="rightsrail-catalog-template.csv"', 'cache-control': 'no-store' });
+        return res.end(WORKS_CSV_TEMPLATE);
+      }
+      if (p === '/api/works/import' && req.method === 'POST') {
+        const ct = String(req.headers['content-type'] || '');
+        const csv = ct.includes('text/csv') || ct.includes('text/plain') ? await readRaw(req) : (await readBody(req)).csv;
+        if (!String(csv || '').trim()) return json(res, 400, { error: 'send a CSV file or { "csv": "..." }' });
+        const out = importWorks(store, csv); save();
+        return json(res, 201, out);
+      }
+      if (p === '/api/reports.csv' && req.method === 'GET') {
+        res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8',
+          'content-disposition': 'attachment; filename="rightsrail-reports.csv"', 'cache-control': 'no-store' });
+        return res.end(reportsToCsv(store));
+      }
+      if (p === '/api/claims.csv' && req.method === 'GET') {
+        res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8',
+          'content-disposition': 'attachment; filename="rightsrail-claims.csv"', 'cache-control': 'no-store' });
+        return res.end(claimsToCsv(store.listClaims(), store.works));
+      }
+      if (p === '/api/payouts.csv' && req.method === 'GET') {
+        res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8',
+          'content-disposition': 'attachment; filename="rightsrail-payouts.csv"', 'cache-control': 'no-store' });
+        return res.end(payoutsToCsv(store.listPayouts()));
+      }
+      if (p === '/api/integrations' && req.method === 'GET')
+        return json(res, 200, { mock: true, integrations: listIntegrations(store),
+          note: 'Mock integrations — simulated matching only. No live accounts, no data leaves RightsRail.' });
+      const im = p.match(/^\/api\/integrations\/([^/]+)\/sync$/);
+      if (im && req.method === 'POST') {
+        const out = integrationSync(store, decodeURIComponent(im[1])); save();
+        return json(res, 200, out);
       }
       if (p === '/api/demo/seed' && req.method === 'POST') {
         const out = seedSample(store); save(); return json(res, 201, out);

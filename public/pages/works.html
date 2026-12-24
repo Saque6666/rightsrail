@@ -6,4 +6,12 @@
   <select id="status" aria-label="Status"><option value="">All statuses</option><option>draft</option><option>registered</option><option>flagged</option><option>archived</option></select>
   <select id="sort" aria-label="Sort"><option value="newest">Newest first</option><option value="health">Highest health</option><option value="title">Title A–Z</option></select>
 </div>
+<section class="card" style="margin-bottom:16px"><h3 style="margin-top:0">Import catalogue (CSV)</h3>
+<p class="mut">Upload a catalogue CSV — columns: title, type, status, isrc, iswc, creators, splits, rights_holder, territory, release_date, notes. Creators as “Name (role); Name (role)”, splits as “Name 60%; Name 40%” totalling exactly 100%. Rows that fail validation are skipped and listed, never half-imported.</p>
+<div class="toolbar" style="margin-bottom:0">
+  <a class="btn ghost small" href="/api/works/template.csv">Download CSV template</a>
+  <label class="btn ghost small" for="csvFile" style="cursor:pointer">Choose CSV file</label>
+  <input type="file" id="csvFile" accept=".csv,text/csv" hidden>
+</div>
+<div id="importResult" style="margin-top:10px"></div></section>
 <div id="worksList"><p class="mut">Loading works…</p></div>

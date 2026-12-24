@@ -63,6 +63,12 @@ export function normalizeSplits(splits) {
 }
 
 // ---------- metadata health ----------
+// Ordered, actionable fixes for every failed health check.
+export function healthFixes(work) {
+  return metadataHealth(work).checks.filter((c) => !c.ok)
+    .map((c) => ({ key: c.key, label: c.label, points: c.max, fix: c.hint }));
+}
+
 export function metadataHealth(work) {
   const checks = [];
   const add = (key, label, points, ok, hint) => checks.push({ key, label, points: ok ? points : 0, max: points, ok: !!ok, hint: ok ? null : hint });
@@ -276,7 +282,7 @@ export class Store {
   }
 }
 
-export const publicWork = (w) => ({ ...w, health: metadataHealth(w), splitsCheck: validateSplits(w.splits || []) });
+export const publicWork = (w) => ({ ...w, health: metadataHealth(w), fixes: healthFixes(w), splitsCheck: validateSplits(w.splits || []) });
 export const publicClaim = (c, work) => ({ ...c, workTitle: work?.title || null, routing: claimRouting(c, work || null) });
 export const publicPayout = (p, now) => ({ ...p, aging: payoutAging(p, now) });
 
@@ -304,6 +310,115 @@ export function worksToCsv(works) {
     (w.splits || []).map((s) => `${s.name} ${s.percent}%`).join('; '),
     w.rightsHolder, w.territory, w.releaseDate, metadataHealth(w).score].map(csvCell).join(','));
   return [head.join(','), ...lines].join('\n') + '\n';
+}
+export const WORKS_CSV_TEMPLATE =
+  'title,type,status,isrc,iswc,creators,splits,rights_holder,territory,release_date,notes\n' +
+  'Midnight Signal,music,registered,USRC17607839,T0345246801,"Aria Vale (writer/performer); Jonas Kade (producer)","Aria Vale 60%; Jonas Kade 40%",Vale Records,Worldwide,2026-01-01,Example row — replace with your catalogue\n';
+
+// ---------- catalog CSV import ----------
+export function parseCsvText(text) {
+  const rows = []; let row = [], field = '', quoted = false;
+  const s = String(text ?? '').replace(/^\uFEFF/, '');
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (quoted) {
+      if (ch === '"') { if (s[i + 1] === '"') { field += '"'; i++; } else quoted = false; }
+      else field += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { row.push(field); field = ''; }
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && s[i + 1] === '\n') i++;
+      row.push(field); field = ''; rows.push(row); row = [];
+    } else field += ch;
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows.filter((r) => r.some((c) => String(c).trim() !== ''));
+}
+const parseCreatorsCsv = (v) => String(v || '').split(';').map((part) => {
+  const m = part.trim().match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+  return m ? { name: m[1].trim(), role: m[2].trim() } : { name: part.trim(), role: 'creator' };
+}).filter((c) => c.name);
+const parseSplitsCsv = (v) => String(v || '').split(';').map((part) => {
+  const m = part.trim().match(/^(.*?)\s+([\d.]+)\s*%?\s*$/);
+  return m ? { name: m[1].trim(), percent: Number(m[2]) } : null;
+}).filter(Boolean);
+export function parseWorksCsv(text) {
+  const rows = parseCsvText(text);
+  if (!rows.length) return { works: [], errors: [{ row: 0, message: 'CSV is empty' }] };
+  const head = rows[0].map((h) => String(h).trim().toLowerCase().replace(/[\s-]+/g, '_'));
+  const idx = (name) => head.indexOf(name);
+  if (idx('title') === -1) return { works: [], errors: [{ row: 1, message: 'CSV header must include a title column' }] };
+  const works = [], errors = [];
+  rows.slice(1).forEach((r, i) => {
+    const get = (name) => (idx(name) === -1 ? '' : (r[idx(name)] ?? '').trim());
+    const input = { title: get('title'), type: get('type') || 'music', status: get('status') || 'draft',
+      isrc: get('isrc'), iswc: get('iswc'), creators: parseCreatorsCsv(get('creators')),
+      splits: parseSplitsCsv(get('splits')), rightsHolder: get('rights_holder') || get('rights-holder'),
+      territory: get('territory'), releaseDate: get('release_date'), notes: get('notes') };
+    // Validate without persisting: reuse the same rules createWork applies.
+    try {
+      const probe = new Store(); probe.createWork(input);
+      works.push(input);
+    } catch (e) { errors.push({ row: i + 2, title: input.title || '(untitled)', message: e.message }); }
+  });
+  return { works, errors };
+}
+export function importWorks(store, text) {
+  const { works, errors } = parseWorksCsv(text);
+  const created = works.map((input) => store.createWork(input));
+  return { created: created.length, createdTitles: created.map((w) => w.title),
+    skipped: errors.length, errors };
+}
+
+// ---------- reports / claims / payouts CSV ----------
+export function claimsToCsv(claims, worksById = new Map()) {
+  const head = ['id', 'work_title', 'kind', 'platform', 'url', 'amount_claimed', 'currency', 'status', 'routing', 'priority'];
+  const lines = claims.map((c) => { const w = worksById.get(c.workId); const r = claimRouting(c, w || null);
+    return [c.id, w?.title, c.kind, c.platform, c.url, c.amountClaimed, c.currency, c.status, r.route, r.priority].map(csvCell).join(','); });
+  return [head.join(','), ...lines].join('\n') + '\n';
+}
+export function payoutsToCsv(payouts, now = Date.now()) {
+  const head = ['id', 'source', 'amount', 'currency', 'due_date', 'paid_date', 'status', 'aging_state', 'aging_bucket', 'days_overdue', 'days_late', 'reference'];
+  const lines = payouts.map((p) => { const a = payoutAging(p, now);
+    return [p.id, p.source, p.amount, p.currency, p.dueDate, p.paidDate, p.status, a.state, a.bucket, a.daysOverdue, a.daysLate, p.reference].map(csvCell).join(','); });
+  return [head.join(','), ...lines].join('\n') + '\n';
+}
+export function reportsToCsv(store, now = Date.now()) {
+  const r = store.reports(now);
+  const sec = (title, obj, fmt = (v) => v) => [`# ${title}`, 'key,value',
+    ...Object.entries(obj).map(([k, v]) => [k, fmt(v)].map(csvCell).join(',')), ''];
+  return [...sec('Summary', { works: r.summary.works, registered: r.summary.registered, avg_health: r.summary.avgHealth,
+      claim_ready_works: r.summary.claimReady, open_claims: r.summary.openClaims, claims_at_risk: r.summary.claimsAtRisk,
+      expected_total: r.summary.expectedTotal, overdue_total: r.summary.overdueTotal, overdue_count: r.summary.overdueCount,
+      received_total: r.summary.receivedTotal, setlists: r.summary.setlists }),
+    ...sec('Works by type', r.worksByType), ...sec('Claims by kind', r.claimsByKind),
+    ...sec('Claims by status', r.claimsByStatus), ...sec('Payout aging (amount)', r.payoutAging),
+    ...sec('Metadata health bands', r.healthBands)].join('\n');
+}
+
+// ---------- mock integrations (no real accounts, no live data) ----------
+export const INTEGRATIONS = [
+  { id: 'spotify', name: 'Spotify', kind: 'streaming', description: 'Streaming usage and ISRC matching for your registered works.' },
+  { id: 'youtube', name: 'YouTube', kind: 'video', description: 'Content ID-style usage matches for video and music works.' },
+  { id: 'mlc', name: 'MLC', kind: 'collecting-society', description: 'Mechanical Licensing Collective — US mechanical royalties matching by ISWC.' },
+  { id: 'cisac', name: 'CISAC', kind: 'collecting-society', description: 'CISAC societies network — performance royalty matching by work and setlist.' },
+];
+export function integrationSync(store, providerId, now = Date.now()) {
+  const provider = INTEGRATIONS.find((p) => p.id === providerId);
+  if (!provider) throw new ValidationError(`unknown integration: ${providerId}`);
+  const works = store.listWorks();
+  const matchable = works.filter((w) => (providerId === 'mlc' ? isValidIswc(w.iswc) : isValidIsrc(w.isrc) || isValidIswc(w.iswc)));
+  const seed = [...providerId].reduce((a, c) => a + c.charCodeAt(0), 0);
+  const usageEvents = matchable.length * (3 + (seed % 5));
+  return { provider: provider.id, name: provider.name, kind: provider.kind, mock: true,
+    syncedAt: new Date(now).toISOString(), totalWorks: works.length,
+    matchedWorks: matchable.length, unmatchedWorks: works.length - matchable.length,
+    usageEvents, matchedTitles: matchable.map((w) => w.title),
+    note: 'Mock integration — simulated match only. Connect a real account in the production backend to fetch live usage; nothing here contacts Spotify, YouTube, MLC or CISAC.' };
+}
+export function listIntegrations(store) {
+  return INTEGRATIONS.map((p) => ({ ...p, mock: true, status: 'mock-ready',
+    hint: p.id === 'mlc' ? 'Matches works with a valid ISWC.' : 'Matches works with a valid ISRC or ISWC.' }));
 }
 
 // Sample seed — clearly sample data, international examples.

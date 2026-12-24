@@ -1,16 +1,17 @@
 // RightsRail service worker — offline multi-page app shell.
 // Cache ONLY page shells + static assets. Never cache API responses
 // (rights/claims/payout data must never be served stale).
-const CACHE = 'rightsrail-shell-v1.0.0';
+const CACHE = 'rightsrail-shell-v1.1.0';
 const SHELL = [
   '/', '/dashboard', '/works', '/works/new', '/works/_detail',
-  '/claims', '/claims/new', '/payouts', '/setlists', '/reports',
+  '/claims', '/claims/new', '/payouts', '/setlists', '/reports', '/integrations',
   '/settings', '/profile', '/notifications', '/help', '/install', '/offline',
   '/about', '/contact', '/privacy', '/terms',
   '/styles.css', '/manifest.webmanifest', '/logo.svg', '/favicon.svg',
   '/js/install-core.js', '/js/shared.js', '/js/landing.js', '/js/dashboard.js',
   '/js/works.js', '/js/work-new.js', '/js/work-detail.js', '/js/claims.js',
   '/js/claim-new.js', '/js/payouts.js', '/js/setlists.js', '/js/reports.js',
+  '/js/integrations.js',
   '/js/settings.js', '/js/profile.js', '/js/notifications.js', '/js/help.js',
   '/js/install.js', '/js/contact.js', '/js/page.js',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-512.png',

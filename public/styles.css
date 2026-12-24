@@ -122,6 +122,17 @@ dialog::backdrop{background:rgba(22,8,38,.55)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .install-pop{position:fixed;left:16px;right:16px;bottom:86px;max-width:520px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow);padding:18px;z-index:110}
 .install-pop h3{margin:0 0 4px}
+.tour-pop{position:fixed;left:16px;right:16px;bottom:86px;max-width:520px;margin:0 auto;background:var(--surface);border:2px solid var(--violet);border-radius:20px;box-shadow:var(--shadow);padding:20px;z-index:115}
+.tour-pop h3{margin:0 0 4px}
+.tour-highlight{outline:3px solid var(--gold)!important;outline-offset:3px;border-radius:11px!important}
+@media (max-width:640px){
+  main{padding:20px 14px 36px}
+  .page-head h1{font-size:1.6rem}
+  .bar-row{grid-template-columns:110px 1fr 60px;gap:8px}
+  .menu-panel{width:min(320px,88vw)}
+  .top{padding:10px 14px;gap:10px}
+  .card{padding:16px}
+}
 .bar-row{display:grid;grid-template-columns:150px 1fr 70px;gap:12px;align-items:center;margin:9px 0}
 .bar{height:14px;background:var(--surface2);border-radius:999px;overflow:hidden}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--violet),var(--coral))}

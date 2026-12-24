@@ -16,7 +16,8 @@
       </div></div>
     <div class="grid c2">
       <section class="card"><h3>Metadata health ${w.health.score}/100</h3>${healthBar(w.health)}
-        <ul class="checklist">${w.health.checks.map((c) => `<li>${c.ok ? '✓' : '✗'} <b>${esc(c.label)}</b> (${c.points}/${c.max})${c.hint ? `<br><span class="mut">${esc(c.hint)}</span>` : ''}</li>`).join('')}</ul></section>
+        <ul class="checklist">${w.health.checks.map((c) => `<li>${c.ok ? '✓' : '✗'} <b>${esc(c.label)}</b> (${c.points}/${c.max})${c.hint ? `<br><span class="mut">${esc(c.hint)}</span>` : ''}</li>`).join('')}</ul>
+        ${w.fixes.length ? `<h3>Fix next — worth ${w.fixes.reduce((a, f) => a + f.points, 0)} points</h3><ol>${w.fixes.map((f) => `<li><b>${esc(f.label)}</b> — ${esc(f.fix)}</li>`).join('')}</ol>` : '<p><span class="pill ok">Claim-ready — no fixes needed</span></p>'}</section>
       <section class="card"><h3>Registration</h3>
         <p><b>ISRC:</b> ${esc(w.isrc || '—')}<br><b>ISWC:</b> ${esc(w.iswc || '—')}<br>
         <b>Rights holder:</b> ${esc(w.rightsHolder || '—')}<br><b>Territory:</b> ${esc(w.territory || '—')}<br>
