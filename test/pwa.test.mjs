@@ -65,6 +65,18 @@ test('honest limits stated in product', () => {
   assert.match(all, /evidence packs?/i);
   assert.match(all, /does not file takedowns/i);
 });
+test('gold button label is visible (no gold-on-gold cascade)', () => {
+  const css = read('public/styles.css');
+  // Regression: `.hero .gold{color:var(--gold)}` came after `.btn.gold`
+  // with equal specificity, so the hero "Register your first work"
+  // button rendered gold text on a gold background (invisible label).
+  assert.doesNotMatch(css, /\.hero \.gold\s*\{/);
+  assert.match(css, /\.hero h1 \.gold\{color:var\(--gold\)\}/);
+  assert.match(css, /\.hero \.btn\.gold\{[^}]*color:#2a1800/);
+  assert.match(css, /\.btn\.gold\{[^}]*color:#2a1800/);
+  assert.match(css, /\.hero \.pill\.gold\{[^}]*color:#7c4a03/);
+  assert.match(read('public/pages/landing.html'), /class="btn gold"[^>]*>Register your first work</);
+});
 test('vercel.json is empty object; server default-exports', () => {
   assert.deepEqual(JSON.parse(read('vercel.json')), {});
   assert.match(read('src/server.mjs'), /export default server/);

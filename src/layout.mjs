@@ -1,7 +1,7 @@
 // RightsRail shared layout — deep purple/violet + gold/coral entertainment brand.
 // Every module is its own route/view/script; this file owns sidebar, app
 // header, public header, full footer, onboarding, dialog and toast.
-export const VERSION = '1.1.0';
+export const VERSION = '1.1.1';
 export const BRAND = { name: 'RightsRail', tagline: 'Prove it. Claim it. Get paid.',
   purple: '#2a0a4a', violet: '#7c3aed', gold: '#f5b942', coral: '#ff6b5e', owner: 'SAQUE' };
 

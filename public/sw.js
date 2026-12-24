@@ -1,7 +1,7 @@
 // RightsRail service worker — offline multi-page app shell.
 // Cache ONLY page shells + static assets. Never cache API responses
 // (rights/claims/payout data must never be served stale).
-const CACHE = 'rightsrail-shell-v1.1.0';
+const CACHE = 'rightsrail-shell-v1.1.1';
 const SHELL = [
   '/', '/dashboard', '/works', '/works/new', '/works/_detail',
   '/claims', '/claims/new', '/payouts', '/setlists', '/reports', '/integrations',

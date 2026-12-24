@@ -18,7 +18,9 @@ html[data-theme="dark"] a{color:var(--violet2)}
 .btn{display:inline-flex;align-items:center;gap:7px;background:linear-gradient(120deg,var(--violet),var(--coral));color:#fff;border:0;padding:10px 18px;border-radius:999px;font-weight:700;cursor:pointer;font-size:.95rem;box-shadow:0 6px 16px rgba(124,58,237,.3)}
 .btn:hover{filter:brightness(1.07);text-decoration:none}
 .btn.ghost{background:var(--surface);color:var(--violet);border:1.5px solid var(--border);box-shadow:none}
-.btn.gold{background:var(--gold);color:#3a2400}
+.btn.gold{background:linear-gradient(120deg,#ffd166,var(--gold));color:#2a1800;border:2px solid #ffe1a1;box-shadow:0 8px 22px rgba(245,185,66,.42);font-weight:800;min-height:48px}
+.btn.gold:hover{color:#2a1800;filter:brightness(1.05)}
+.btn:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid #ffd166;outline-offset:3px}
 .btn.small{padding:6px 13px;font-size:.85rem}
 .btn[disabled]{opacity:.55;cursor:not-allowed}
 .link-btn{background:none;border:0;color:var(--violet);cursor:pointer;font-weight:600}
@@ -85,6 +87,10 @@ h2{letter-spacing:-.01em;margin:1.4em 0 .5em} h3{margin:1.1em 0 .4em}
 .pill.ok{background:#dcfce7;color:var(--ok);border-color:#bbf7d0}.pill.warn{background:#fef3c7;color:var(--warn);border-color:#fde68a}
 .pill.bad{background:#fee2e2;color:var(--bad);border-color:#fecaca}.pill.gold{background:#fef3c7;color:#92400e}
 html[data-theme="dark"] .pill{color:var(--violet2)}
+html[data-theme="dark"] .pill.ok{color:#14532d}
+html[data-theme="dark"] .pill.warn,html[data-theme="dark"] .pill.gold{color:#7c4a03}
+html[data-theme="dark"] .pill.bad{color:#7f1d1d}
+html[data-theme="dark"] .btn.gold,html[data-theme="dark"] .hero .btn.gold{color:#2a1800}
 table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:var(--radius);overflow:hidden}
 th,td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--border);vertical-align:top}
 th{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--surface2)}
@@ -104,7 +110,14 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--violet2);border-
 .notice.coral{border-color:var(--coral)}
 .hero{background:radial-gradient(900px 480px at 85% -10%,rgba(255,107,94,.5),transparent 60%),radial-gradient(800px 500px at 0% 0%,rgba(124,58,237,.75),transparent 60%),linear-gradient(140deg,var(--purple),#4c1480);color:#fff;border-radius:26px;padding:clamp(30px,6vw,64px);box-shadow:var(--shadow)}
 .hero h1{color:#fff;font-size:clamp(2.2rem,5.4vw,3.8rem)}
-.hero .lede{color:#e7dcff}.hero .gold{color:var(--gold)}
+.hero .lede{color:#e7dcff}
+/* Scope gold text to the headline only: a broad .hero .gold rule also
+   matched .btn.gold / .pill.gold and painted gold text on a gold
+   background, making the button label invisible. */
+.hero h1 .gold{color:var(--gold)}
+.hero .btn.gold{background:linear-gradient(120deg,#ffd166,var(--gold));color:#2a1800;border-color:#ffe1a1}
+.hero .btn.gold:hover{color:#2a1800}
+.hero .pill.gold{background:#fef3c7;color:#7c4a03;border-color:#f5b942}
 .hero .btn.ghost{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)}
 .site-footer{background:var(--purple);color:#d9c9f5;margin-top:30px}
 .foot-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:26px;max-width:1180px;margin:0 auto;padding:44px 22px 26px}
