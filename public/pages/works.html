@@ -1,0 +1,9 @@
+<div class="page-head"><div><h1>Works registry</h1><p>Every registered work with its metadata health score.</p></div>
+<div class="toolbar"><a class="btn ghost" id="csvBtn" href="/api/export.csv">Export CSV</a><a class="btn" href="/works/new">+ Register work</a></div></div>
+<div class="filters">
+  <input type="search" id="q" placeholder="Search title, ISRC, ISWC, creator…" aria-label="Search works">
+  <select id="type" aria-label="Type"><option value="">All types</option><option>music</option><option>film</option><option>video</option><option>live</option><option>other</option></select>
+  <select id="status" aria-label="Status"><option value="">All statuses</option><option>draft</option><option>registered</option><option>flagged</option><option>archived</option></select>
+  <select id="sort" aria-label="Sort"><option value="newest">Newest first</option><option value="health">Highest health</option><option value="title">Title A–Z</option></select>
+</div>
+<div id="worksList"><p class="mut">Loading works…</p></div>

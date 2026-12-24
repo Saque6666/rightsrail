@@ -1,0 +1,16 @@
+<div class="page-head"><div><h1>New claim</h1><p>Attach evidence now — routing tells you if the pack is submission-ready.</p></div></div>
+<form id="claimForm" class="card">
+  <div class="grid c2">
+    <div class="field"><label for="workId">Work</label><select id="workId"><option value="">— link a registered work —</option></select>
+    <p class="hint">Claims without a linked, healthy work are easy to dispute.</p></div>
+    <div class="field"><label for="kind">Claim kind</label><select id="kind"><option value="usage">Unlicensed usage</option><option value="piracy">Piracy / re-upload</option><option value="ai-clone">AI voice/likeness clone</option><option value="missing-credit">Missing credit</option><option value="other">Other</option></select></div>
+    <div class="field"><label for="platform">Platform / where it happened *</label><input id="platform" required placeholder="e.g. Short-video platform"></div>
+    <div class="field"><label for="url">URL of the usage</label><input id="url" type="url" placeholder="https://…"></div>
+    <div class="field"><label for="amountClaimed">Amount claimed</label><input id="amountClaimed" type="number" min="0" step="0.01" placeholder="0.00"></div>
+    <div class="field"><label for="currency">Currency</label><input id="currency" value="USD" maxlength="3"></div>
+  </div>
+  <div class="field"><label for="description">What happened?</label><textarea id="description" rows="3" placeholder="Describe the usage, dates, reach, and why it is unlicensed"></textarea></div>
+  <div class="field"><label for="evidence">Evidence (one item per line)</label>
+  <textarea id="evidence" rows="3" placeholder="Screenshot with timestamp&#10;Audio match report 98%&#10;Original release proof"></textarea></div>
+  <div class="toolbar"><button class="btn" type="submit">Open claim</button><a class="btn ghost" href="/claims">Cancel</a></div>
+</form>

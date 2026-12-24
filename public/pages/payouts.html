@@ -1,0 +1,14 @@
+<div class="page-head"><div><h1>Payouts</h1><p>Royalties, sync fees and revenue share — overdue first, aging always visible.</p></div></div>
+<section class="grid c4" id="payoutKpis"></section>
+<form id="payoutForm" class="card" style="margin-top:16px"><h3>Add expected payout</h3>
+  <div class="grid c3">
+    <div class="field"><label for="source">Source *</label><input id="source" required placeholder="Streaming royalties — Q4"></div>
+    <div class="field"><label for="workId">Work (optional)</label><select id="workId"><option value="">— any / catalogue —</option></select></div>
+    <div class="field"><label for="amount">Amount *</label><input id="amount" type="number" min="0" step="0.01" required></div>
+    <div class="field"><label for="currency">Currency</label><input id="currency" value="USD" maxlength="3"></div>
+    <div class="field"><label for="dueDate">Due date</label><input id="dueDate" type="date"></div>
+    <div class="field"><label for="reference">Reference</label><input id="reference" placeholder="Statement / licence no."></div>
+  </div>
+  <button class="btn" type="submit">Add payout</button>
+</form>
+<div id="payoutsList" style="margin-top:16px"><p class="mut">Loading payouts…</p></div>

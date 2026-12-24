@@ -1,0 +1,16 @@
+<div class="page-head"><div><h1>Settings</h1><p>Install, appearance and honest storage notes.</p></div></div>
+<section class="card"><h3>Install RightsRail</h3>
+<p id="installState" class="mut">Checking install state…</p>
+<div class="toolbar"><button class="btn" id="installNowBtn" type="button">Install app</button><a class="btn ghost" href="/install">Install steps for every device</a></div></section>
+<section class="card" style="margin-top:16px"><h3>Appearance</h3>
+<div class="field"><label for="theme">Theme</label><select id="theme"><option value="auto">Follow device</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+<button class="btn" id="saveSettings" type="button">Save settings</button></section>
+<section class="card" style="margin-top:16px"><h3>Your data — honest notes</h3>
+<ul class="checklist">
+<li>This is a <b>demo workspace</b>: data is stored server-side in ephemeral storage (on Vercel, a temporary <code>/tmp</code> file) and can reset on redeploy or cold start.</li>
+<li>There is <b>no real account sign-in or database</b> yet — your profile and preferences live in this browser's local storage.</li>
+<li>Export regularly: <a href="/api/export.csv">works CSV</a> and per-work evidence packs keep your proof portable.</li>
+<li>Sample data is clearly sample data. Delete or edit it freely.</li>
+</ul>
+<div class="toolbar"><button class="btn ghost" id="seedBtn" type="button">Load sample data</button>
+<a class="btn ghost" href="/api/export.csv">Export works CSV</a></div></section>

@@ -1,0 +1,13 @@
+<div class="page-head"><div><h1>Live setlists</h1><p>Log every show so performance royalties match the right works and owners.</p></div></div>
+<form id="setlistForm" class="card"><h3>Log a setlist</h3>
+  <div class="grid c3">
+    <div class="field"><label for="eventName">Event *</label><input id="eventName" required placeholder="Aurora Hall — Winter Show"></div>
+    <div class="field"><label for="venue">Venue</label><input id="venue" placeholder="Venue / festival stage"></div>
+    <div class="field"><label for="date">Date</label><input id="date" type="date"></div>
+  </div>
+  <div class="field"><label for="songs">Songs performed (one per line, in order) *</label>
+  <textarea id="songs" rows="5" required placeholder="Midnight Signal&#10;Harbour Lights"></textarea></div>
+  <div class="field"><label for="status">Status</label><select id="status"><option value="draft">Draft</option><option value="submitted">Submitted to society/venue</option></select></div>
+  <button class="btn" type="submit">Save setlist</button>
+</form>
+<div id="setlistsList" style="margin-top:16px"><p class="mut">Loading setlists…</p></div>

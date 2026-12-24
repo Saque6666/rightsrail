@@ -1,0 +1,21 @@
+<div class="page-head"><div><h1>Register a work</h1><p>Splits must total exactly 100% — RightsRail checks as you type.</p></div></div>
+<form id="workForm" class="card">
+  <div class="grid c2">
+    <div class="field"><label for="title">Title *</label><input id="title" required placeholder="e.g. Midnight Signal"></div>
+    <div class="field"><label for="type">Type</label><select id="type"><option>music</option><option>film</option><option>video</option><option>live</option><option>other</option></select></div>
+    <div class="field"><label for="isrc">ISRC (recording)</label><input id="isrc" placeholder="USRC17607839"><p class="hint">12 characters: country + registrant + year + designation.</p></div>
+    <div class="field"><label for="iswc">ISWC (composition)</label><input id="iswc" placeholder="T0345246801"><p class="hint">T followed by 10 digits.</p></div>
+    <div class="field"><label for="rightsHolder">Rights holder</label><input id="rightsHolder" placeholder="e.g. Vale Records"></div>
+    <div class="field"><label for="territory">Territory</label><input id="territory" value="Worldwide"></div>
+    <div class="field"><label for="releaseDate">Release date</label><input id="releaseDate" type="date"></div>
+    <div class="field"><label for="status">Status</label><select id="status"><option>draft</option><option>registered</option><option>flagged</option><option>archived</option></select></div>
+  </div>
+  <div class="field"><label for="creators">Creators (one per line, “Name — role”)</label>
+  <textarea id="creators" rows="3" placeholder="Aria Vale — writer/performer&#10;Jonas Kade — producer"></textarea></div>
+  <h3>Ownership splits</h3>
+  <div id="splitRows"></div>
+  <div class="toolbar"><button class="btn ghost small" type="button" id="addSplit">+ Add owner</button>
+  <span id="splitTotal" class="pill" role="status">Total 0%</span></div>
+  <div class="field"><label for="notes">Notes</label><textarea id="notes" rows="2" placeholder="Licences, society registrations, anything future-you needs"></textarea></div>
+  <div class="toolbar"><button class="btn" type="submit">Register work</button><a class="btn ghost" href="/works">Cancel</a></div>
+</form>
