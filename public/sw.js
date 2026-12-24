@@ -1,13 +1,13 @@
 // RightsRail service worker — offline multi-page app shell.
 // Cache ONLY page shells + static assets. Never cache API responses
 // (rights/claims/payout data must never be served stale).
-const CACHE = 'rightsrail-shell-v1.1.1';
+const CACHE = 'rightsrail-shell-v1.1.2';
 const SHELL = [
   '/', '/dashboard', '/works', '/works/new', '/works/_detail',
   '/claims', '/claims/new', '/payouts', '/setlists', '/reports', '/integrations',
   '/settings', '/profile', '/notifications', '/help', '/install', '/offline',
   '/about', '/contact', '/privacy', '/terms',
-  '/styles.css', '/manifest.webmanifest', '/logo.svg', '/favicon.svg',
+  '/styles.css?v=1.1.2', '/manifest.webmanifest', '/logo.svg', '/favicon.svg',
   '/js/install-core.js', '/js/shared.js', '/js/landing.js', '/js/dashboard.js',
   '/js/works.js', '/js/work-new.js', '/js/work-detail.js', '/js/claims.js',
   '/js/claim-new.js', '/js/payouts.js', '/js/setlists.js', '/js/reports.js',
@@ -18,7 +18,7 @@ const SHELL = [
   '/icons/apple-touch-icon.png', '/icons/favicon-32.png',
 ];
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u)=>fetch(u,{cache:'reload'}).then((r)=>{if(r.ok)return c.put(u,r)}).catch(()=>{})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
@@ -48,6 +48,15 @@ self.addEventListener('fetch', (e) => {
           (/^\/works\/[^/]+$/.test(url.pathname) && await cache.match('/works/_detail')) ||
           cache.match('/offline');
       }));
+    return;
+  }
+  // CSS/JS: network-first so a style fix reaches installed PWAs on the
+  // next load instead of serving stale cached CSS (gold-button bug).
+  if (/\.(css|js)$/.test(url.pathname)) {
+    e.respondWith(fetch(e.request, { cache: 'no-cache' }).then((r) => {
+      if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
+      return r;
+    }).catch(() => caches.match(e.request, { ignoreSearch: true })));
     return;
   }
   e.respondWith(caches.match(e.request).then((hit) => {

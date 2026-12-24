@@ -75,7 +75,13 @@ test('gold button label is visible (no gold-on-gold cascade)', () => {
   assert.match(css, /\.hero \.btn\.gold\{[^}]*color:#2a1800/);
   assert.match(css, /\.btn\.gold\{[^}]*color:#2a1800/);
   assert.match(css, /\.hero \.pill\.gold\{[^}]*color:#7c4a03/);
-  assert.match(read('public/pages/landing.html'), /class="btn gold"[^>]*>Register your first work</);
+  const landing = read('public/pages/landing.html');
+  // v1.1.2: label forced dark inline so even stale cached CSS on an
+  // installed PWA cannot blank it; CSS version-query cache-busts styles.
+  assert.match(landing, /class="btn gold"[^>]*style="color:#2a1800!important[^"]*"><span style="color:#2a1800!important">Register your first work<\/span>/);
+  assert.match(css, /a\.btn\.gold[^{]*\{color:#2a1800!important/);
+  assert.match(read('src/layout.mjs'), /\/styles\.css\?v=1\.1\.2/);
+  assert.match(read('public/sw.js'), /network-first/);
 });
 test('vercel.json is empty object; server default-exports', () => {
   assert.deepEqual(JSON.parse(read('vercel.json')), {});

@@ -18,8 +18,8 @@ html[data-theme="dark"] a{color:var(--violet2)}
 .btn{display:inline-flex;align-items:center;gap:7px;background:linear-gradient(120deg,var(--violet),var(--coral));color:#fff;border:0;padding:10px 18px;border-radius:999px;font-weight:700;cursor:pointer;font-size:.95rem;box-shadow:0 6px 16px rgba(124,58,237,.3)}
 .btn:hover{filter:brightness(1.07);text-decoration:none}
 .btn.ghost{background:var(--surface);color:var(--violet);border:1.5px solid var(--border);box-shadow:none}
-.btn.gold{background:linear-gradient(120deg,#ffd166,var(--gold));color:#2a1800;border:2px solid #ffe1a1;box-shadow:0 8px 22px rgba(245,185,66,.42);font-weight:800;min-height:48px}
-.btn.gold:hover{color:#2a1800;filter:brightness(1.05)}
+.btn.gold{background:linear-gradient(120deg,#ffd166,var(--gold))!important;color:#2a1800!important;border:2px solid #ffe1a1;box-shadow:0 8px 22px rgba(245,185,66,.42);font-weight:800;min-height:48px}
+.btn.gold:hover{color:#2a1800!important;filter:brightness(1.05)}
 .btn:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid #ffd166;outline-offset:3px}
 .btn.small{padding:6px 13px;font-size:.85rem}
 .btn[disabled]{opacity:.55;cursor:not-allowed}
@@ -115,8 +115,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--violet2);border-
    matched .btn.gold / .pill.gold and painted gold text on a gold
    background, making the button label invisible. */
 .hero h1 .gold{color:var(--gold)}
-.hero .btn.gold{background:linear-gradient(120deg,#ffd166,var(--gold));color:#2a1800;border-color:#ffe1a1}
-.hero .btn.gold:hover{color:#2a1800}
+.hero .btn.gold{background:linear-gradient(120deg,#ffd166,var(--gold))!important;color:#2a1800!important;border-color:#ffe1a1}
+.hero .btn.gold:hover{color:#2a1800!important}
 .hero .pill.gold{background:#fef3c7;color:#7c4a03;border-color:#f5b942}
 .hero .btn.ghost{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)}
 .site-footer{background:var(--purple);color:#d9c9f5;margin-top:30px}
@@ -164,3 +164,6 @@ details.card summary{cursor:pointer;font-weight:800}
   .split-row{grid-template-columns:1fr 1fr}
 }
 @media print{.side,.bottomnav,.top,.site-footer,.toolbar{display:none!important}body{padding:0}main{max-width:none}}
+
+/* v1.1.2 belt-and-braces: gold button label can never go invisible */
+a.btn.gold,a.btn.gold span,button.btn.gold{color:#2a1800!important;-webkit-text-fill-color:#2a1800!important}

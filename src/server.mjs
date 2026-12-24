@@ -37,7 +37,7 @@ function serveStatic(res, p) {
   const file = join(here, '..', 'public', p);
   if (!existsSync(file)) return json(res, 404, { error: 'not found' });
   const headers = { 'content-type': MIME[extname(p)] || 'application/octet-stream' };
-  headers['cache-control'] = (p === '/sw.js' || p === '/manifest.webmanifest') ? 'no-cache' : 'public, max-age=3600';
+  headers['cache-control'] = (p === '/sw.js' || p === '/manifest.webmanifest' || p.endsWith('.css') || p.endsWith('.js')) ? 'no-cache' : 'public, max-age=3600';
   if (p === '/sw.js') headers['service-worker-allowed'] = '/';
   res.writeHead(200, headers); return res.end(readFileSync(file));
 }

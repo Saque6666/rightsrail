@@ -1,7 +1,7 @@
 // RightsRail shared layout — deep purple/violet + gold/coral entertainment brand.
 // Every module is its own route/view/script; this file owns sidebar, app
 // header, public header, full footer, onboarding, dialog and toast.
-export const VERSION = '1.1.1';
+export const VERSION = '1.1.2';
 export const BRAND = { name: 'RightsRail', tagline: 'Prove it. Claim it. Get paid.',
   purple: '#2a0a4a', violet: '#7c3aed', gold: '#f5b942', coral: '#ff6b5e', owner: 'SAQUE' };
 
@@ -83,7 +83,7 @@ function head({ title, description }) {
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RightsRail">
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/styles.css?v=1.1.2">
 <script>try{var t=JSON.parse(localStorage.getItem('rightsrail-settings')||'{}').theme;if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}</script>
 </head>`;
 }
@@ -222,9 +222,9 @@ ${siteFooter()}
 </div>
 ${bottomNav(active)}
 ${dialogAndToast}
-<script src="/js/install-core.js" defer></script>
-<script src="/js/shared.js" defer></script>
-${script ? `<script src="/js/${esc(script)}" defer></script>` : ''}
+<script src="/js/install-core.js?v=1.1.2" defer></script>
+<script src="/js/shared.js?v=1.1.2" defer></script>
+${script ? `<script src="/js/${esc(script)}?v=1.1.2" defer></script>` : ''}
 </body>
 </html>`;
 }
@@ -252,9 +252,9 @@ ${body}
 </main>
 ${siteFooter()}
 ${dialogAndToast}
-<script src="/js/install-core.js" defer></script>
-<script src="/js/shared.js" defer></script>
-${script ? `<script src="/js/${esc(script)}" defer></script>` : ''}
+<script src="/js/install-core.js?v=1.1.2" defer></script>
+<script src="/js/shared.js?v=1.1.2" defer></script>
+${script ? `<script src="/js/${esc(script)}?v=1.1.2" defer></script>` : ''}
 </body>
 </html>`;
 }
