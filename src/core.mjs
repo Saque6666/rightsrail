@@ -129,18 +129,31 @@ export function payoutAging(payout, now = Date.now()) {
 // ---------- store ----------
 const stamp = () => new Date().toISOString();
 export class Store {
-  constructor() { this.works = new Map(); this.claims = new Map(); this.payouts = new Map(); this.setlists = new Map(); }
+  constructor() { this.works = new Map(); this.claims = new Map(); this.payouts = new Map(); this.setlists = new Map();
+    this.users = new Map(); this.sessions = new Map(); }
   static fromJSON(data) {
     const s = new Store();
     for (const w of data?.works || []) s.works.set(w.id, w);
     for (const c of data?.claims || []) s.claims.set(c.id, c);
     for (const p of data?.payouts || []) s.payouts.set(p.id, p);
     for (const l of data?.setlists || []) s.setlists.set(l.id, l);
+    for (const u of data?.users || []) s.users.set(u.id, u);
+    for (const s2 of data?.sessions || []) s.sessions.set(s2.tokenHash, s2);
     return s;
   }
   toJSON() { return { works: [...this.works.values()], claims: [...this.claims.values()],
-    payouts: [...this.payouts.values()], setlists: [...this.setlists.values()] }; }
+    payouts: [...this.payouts.values()], setlists: [...this.setlists.values()],
+    users: [...this.users.values()], sessions: [...this.sessions.values()] }; }
   get isEmpty() { return this.works.size === 0 && this.claims.size === 0; }
+  findUserByEmail(email) {
+    const e = String(email || '').trim().toLowerCase();
+    for (const u of this.users.values()) if (u.email === e) return u;
+    return null;
+  }
+  // Owner scoping: ownerId null = shared demo workspace; a user id =
+  // that account's private catalogue. Rows created before accounts
+  // existed carry no ownerId and belong to the demo workspace.
+  scoped(rows, ownerId) { return rows.filter((r) => (r.ownerId || null) === (ownerId || null)); }
 
   createWork(input = {}) {
     const splits = normalizeSplits(input.splits);
@@ -149,7 +162,7 @@ export class Store {
       if (!v.valid) throw new ValidationError(v.errors.join('; '));
     }
     const work = {
-      id: randomUUID(), title: req(input.title, 'title'),
+      id: randomUUID(), ownerId: input.ownerId || null, title: req(input.title, 'title'),
       type: oneOf(input.type, WORK_TYPES, 'type', 'music'),
       status: oneOf(input.status, WORK_STATUSES, 'status', 'draft'),
       isrc: normalizeIsrc(input.isrc), iswc: normalizeIswc(input.iswc),
@@ -167,7 +180,7 @@ export class Store {
   getWork(id) { const w = this.works.get(id); if (!w) throw new ValidationError('work not found'); return w; }
   updateWork(id, input = {}) {
     const w = this.getWork(id);
-    const merged = { ...w, ...input, id: w.id, createdAt: w.createdAt };
+    const merged = { ...w, ...input, id: w.id, ownerId: w.ownerId, createdAt: w.createdAt };
     const splits = normalizeSplits(merged.splits);
     if (splits.length) { const v = validateSplits(splits); if (!v.valid) throw new ValidationError(v.errors.join('; ')); }
     Object.assign(w, { title: req(merged.title, 'title'),
@@ -186,7 +199,7 @@ export class Store {
 
   createClaim(input = {}) {
     const work = input.workId ? this.getWork(input.workId) : null;
-    const claim = { id: randomUUID(), workId: work?.id || null,
+    const claim = { id: randomUUID(), ownerId: input.ownerId || null, workId: work?.id || null,
       kind: oneOf(input.kind, CLAIM_KINDS, 'kind', 'usage'),
       platform: req(input.platform, 'platform'), url: opt(input.url),
       description: opt(input.description),
@@ -210,7 +223,7 @@ export class Store {
   listClaims() { return [...this.claims.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)); }
 
   createPayout(input = {}) {
-    const p = { id: randomUUID(), workId: input.workId ? this.getWork(input.workId).id : null,
+    const p = { id: randomUUID(), ownerId: input.ownerId || null, workId: input.workId ? this.getWork(input.workId).id : null,
       source: req(input.source, 'source'), amount: num(input.amount, 'amount', { min: 0 }),
       currency: (opt(input.currency) || 'USD').toUpperCase().slice(0, 3),
       dueDate: isoDate(input.dueDate, 'dueDate'), paidDate: isoDate(input.paidDate, 'paidDate'),
@@ -231,7 +244,7 @@ export class Store {
       .map((s) => typeof s === 'string' ? { title: s.trim(), workId: null }
         : { title: String(s?.title ?? '').trim(), workId: s?.workId || null }).filter((s) => s.title);
     if (!songs.length) throw new ValidationError('a setlist needs at least one song');
-    const l = { id: randomUUID(), eventName: req(input.eventName, 'eventName'),
+    const l = { id: randomUUID(), ownerId: input.ownerId || null, eventName: req(input.eventName, 'eventName'),
       venue: opt(input.venue), date: isoDate(input.date, 'date'), songs,
       status: oneOf(input.status, ['draft', 'submitted'], 'status', 'draft'),
       createdAt: stamp(), updatedAt: stamp() };
@@ -363,9 +376,9 @@ export function parseWorksCsv(text) {
   });
   return { works, errors };
 }
-export function importWorks(store, text) {
+export function importWorks(store, text, ownerId = null) {
   const { works, errors } = parseWorksCsv(text);
-  const created = works.map((input) => store.createWork(input));
+  const created = works.map((input) => store.createWork({ ...input, ownerId }));
   return { created: created.length, createdTitles: created.map((w) => w.title),
     skipped: errors.length, errors };
 }
@@ -396,66 +409,55 @@ export function reportsToCsv(store, now = Date.now()) {
     ...sec('Metadata health bands', r.healthBands)].join('\n');
 }
 
-// ---------- mock integrations (no real accounts, no live data) ----------
-export const INTEGRATIONS = [
-  { id: 'spotify', name: 'Spotify', kind: 'streaming', description: 'Streaming usage and ISRC matching for your registered works.' },
-  { id: 'youtube', name: 'YouTube', kind: 'video', description: 'Content ID-style usage matches for video and music works.' },
-  { id: 'mlc', name: 'MLC', kind: 'collecting-society', description: 'Mechanical Licensing Collective — US mechanical royalties matching by ISWC.' },
-  { id: 'cisac', name: 'CISAC', kind: 'collecting-society', description: 'CISAC societies network — performance royalty matching by work and setlist.' },
-];
-export function integrationSync(store, providerId, now = Date.now()) {
-  const provider = INTEGRATIONS.find((p) => p.id === providerId);
-  if (!provider) throw new ValidationError(`unknown integration: ${providerId}`);
-  const works = store.listWorks();
-  const matchable = works.filter((w) => (providerId === 'mlc' ? isValidIswc(w.iswc) : isValidIsrc(w.isrc) || isValidIswc(w.iswc)));
-  const seed = [...providerId].reduce((a, c) => a + c.charCodeAt(0), 0);
-  const usageEvents = matchable.length * (3 + (seed % 5));
-  return { provider: provider.id, name: provider.name, kind: provider.kind, mock: true,
-    syncedAt: new Date(now).toISOString(), totalWorks: works.length,
-    matchedWorks: matchable.length, unmatchedWorks: works.length - matchable.length,
-    usageEvents, matchedTitles: matchable.map((w) => w.title),
-    note: 'Mock integration — simulated match only. Connect a real account in the production backend to fetch live usage; nothing here contacts Spotify, YouTube, MLC or CISAC.' };
-}
-export function listIntegrations(store) {
-  return INTEGRATIONS.map((p) => ({ ...p, mock: true, status: 'mock-ready',
-    hint: p.id === 'mlc' ? 'Matches works with a valid ISWC.' : 'Matches works with a valid ISRC or ISWC.' }));
+// ---------- integrations ----------
+// Real integrations live in src/lookup.mjs (MusicBrainz + YouTube
+// oEmbed live with no key; Spotify real connector, needs keys; MLC /
+// CISAC manual — no public API, nothing simulated). Core keeps no
+// fake usage counts.
+
+export const INTEGRATIONS = [];
+
+export function listIntegrations() { return []; }
+
+export function integrationSync() {
+  throw new ValidationError('use /api/integrations/:provider/sync — see src/lookup.mjs');
 }
 
 // Sample seed — clearly sample data, international examples.
-export function seedSample(store, now = Date.now()) {
+export function seedSample(store, now = Date.now(), ownerId = null) {
   const d = (offset) => new Date(now + offset * DAY).toISOString().slice(0, 10);
-  const a = store.createWork({ title: 'Midnight Signal', type: 'music', status: 'registered',
+  const a = store.createWork({ ownerId, title: 'Midnight Signal', type: 'music', status: 'registered',
     isrc: 'USRC17607839', iswc: 'T0345246801',
     creators: [{ name: 'Aria Vale', role: 'writer/performer' }, { name: 'Jonas Kade', role: 'producer' }],
     splits: [{ name: 'Aria Vale', role: 'master+publishing', percent: 60 }, { name: 'Jonas Kade', role: 'publishing', percent: 40 }],
     rightsHolder: 'Vale Records', territory: 'Worldwide', releaseDate: d(-180) });
-  const b = store.createWork({ title: 'Harbour Lights (Live at Aurora Hall)', type: 'live', status: 'registered',
+  const b = store.createWork({ ownerId, title: 'Harbour Lights (Live at Aurora Hall)', type: 'live', status: 'registered',
     isrc: 'GBUM71501234', creators: [{ name: 'The Northline Band', role: 'performer' }],
     splits: [{ name: 'The Northline Band', percent: 70 }, { name: 'Aurora Live', percent: 30 }],
     rightsHolder: 'Northline Music Ltd', territory: 'Worldwide', releaseDate: d(-60) });
-  const c = store.createWork({ title: 'Paper Moons — Short Film', type: 'film', status: 'draft',
+  const c = store.createWork({ ownerId, title: 'Paper Moons — Short Film', type: 'film', status: 'draft',
     creators: [{ name: 'Mina Sorel', role: 'director' }], splits: [{ name: 'Mina Sorel', percent: 100 }],
     territory: 'Worldwide' }); // intentionally incomplete metadata: health demo
-  const e = store.createWork({ title: 'Neon Reels Ep. 12', type: 'video', status: 'flagged',
+  const e = store.createWork({ ownerId, title: 'Neon Reels Ep. 12', type: 'video', status: 'flagged',
     isrc: 'FRZ039876543', iswc: 'T1234567890',
     creators: [{ name: 'Studio Orbit', role: 'producer' }],
     splits: [{ name: 'Studio Orbit', percent: 80 }, { name: 'Lena Park', percent: 20 }],
     rightsHolder: 'Studio Orbit', territory: 'Worldwide', releaseDate: d(-30) });
-  store.createClaim({ workId: a.id, kind: 'usage', platform: 'Short-video platform', url: 'https://example.com/clip/8821',
+  store.createClaim({ ownerId, workId: a.id, kind: 'usage', platform: 'Short-video platform', url: 'https://example.com/clip/8821',
     description: 'Unlicensed 30s hook used in a brand advert.', amountClaimed: 2400,
     evidence: ['Screenshot with timestamp 2026-12-20', 'Audio match report 98%'] });
-  store.createClaim({ workId: e.id, kind: 'ai-clone', platform: 'AI voice marketplace', url: 'https://example.com/voice/lena-park-clone',
+  store.createClaim({ ownerId, workId: e.id, kind: 'ai-clone', platform: 'AI voice marketplace', url: 'https://example.com/voice/lena-park-clone',
     description: 'Synthetic voice clone marketed using the presenter likeness.', amountClaimed: 15000,
     evidence: ['Listing capture', 'Voice comparison notes'] });
-  store.createClaim({ workId: c.id, kind: 'piracy', platform: 'File-sharing site', url: 'https://example.com/paper-moons',
+  store.createClaim({ ownerId, workId: c.id, kind: 'piracy', platform: 'File-sharing site', url: 'https://example.com/paper-moons',
     description: 'Full short film re-uploaded without credit.', evidence: [] }); // needs metadata + evidence
-  store.createPayout({ workId: a.id, source: 'Streaming royalties — Q3', amount: 1840.5, currency: 'USD', dueDate: d(-12) });
-  store.createPayout({ workId: b.id, source: 'Live performance royalties', amount: 960, currency: 'EUR', dueDate: d(5) });
-  store.createPayout({ workId: a.id, source: 'Sync licence — advert', amount: 5000, currency: 'USD', dueDate: d(-40), paidDate: d(-38), reference: 'SYNC-1042' });
-  store.createPayout({ workId: e.id, source: 'Platform revenue share', amount: 320.75, currency: 'USD', dueDate: d(21) });
-  store.createSetlist({ eventName: 'Aurora Hall — Winter Show', venue: 'Aurora Hall', date: d(-14),
+  store.createPayout({ ownerId, workId: a.id, source: 'Streaming royalties — Q3', amount: 1840.5, currency: 'USD', dueDate: d(-12) });
+  store.createPayout({ ownerId, workId: b.id, source: 'Live performance royalties', amount: 960, currency: 'EUR', dueDate: d(5) });
+  store.createPayout({ ownerId, workId: a.id, source: 'Sync licence — advert', amount: 5000, currency: 'USD', dueDate: d(-40), paidDate: d(-38), reference: 'SYNC-1042' });
+  store.createPayout({ ownerId, workId: e.id, source: 'Platform revenue share', amount: 320.75, currency: 'USD', dueDate: d(21) });
+  store.createSetlist({ ownerId, eventName: 'Aurora Hall — Winter Show', venue: 'Aurora Hall', date: d(-14),
     status: 'submitted', songs: [{ title: 'Harbour Lights', workId: b.id }, { title: 'Midnight Signal', workId: a.id }, 'Encore: Paper Moons Theme'] });
-  store.createSetlist({ eventName: 'Riverside Festival', venue: 'Riverside Stage', date: d(9),
+  store.createSetlist({ ownerId, eventName: 'Riverside Festival', venue: 'Riverside Stage', date: d(9),
     songs: ['Midnight Signal', 'Harbour Lights', 'New Song (unreleased)'] });
   return { works: [a, b, c, e].map((w) => w.title), note: 'Sample data only — delete or edit freely.' };
 }

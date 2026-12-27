@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Store, parseWorksCsv, importWorks, claimsToCsv, payoutsToCsv, reportsToCsv,
-  listIntegrations, integrationSync, healthFixes, metadataHealth, WORKS_CSV_TEMPLATE } from '../src/core.mjs';
+  healthFixes, metadataHealth, WORKS_CSV_TEMPLATE } from '../src/core.mjs';
 import { authStatus, verifyToken } from '../src/auth.mjs';
+import { integrationStatus, parseMusicBrainzRecording, parseYoutubeOembed, spotifyConfigured } from '../src/lookup.mjs';
 import { createApp, PAGES } from '../src/server.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -59,27 +60,34 @@ test('health fixes: ordered fixes for a bare draft, none for a complete work', (
   assert.deepEqual(healthFixes(full), []);
 });
 
-test('mock integrations: all four providers, deterministic match, unknown rejected', () => {
-  const s = new Store();
-  s.createWork({ title: 'With ISRC', isrc: 'USRC17607839', splits: [{ name: 'A', percent: 100 }] });
-  s.createWork({ title: 'No codes', splits: [{ name: 'A', percent: 100 }] });
-  assert.equal(listIntegrations(s).length, 4);
-  assert.ok(listIntegrations(s).every((p) => p.mock === true));
-  for (const id of ['spotify', 'youtube', 'mlc', 'cisac']) {
-    const r = integrationSync(s, id);
-    assert.equal(r.mock, true);
-    assert.match(r.note, /Mock integration/);
-    assert.equal(r.totalWorks, 2);
-  }
-  const mlc = integrationSync(s, 'mlc');
-  assert.equal(mlc.matchedWorks, 0); // MLC needs a valid ISWC
-  assert.equal(integrationSync(s, 'spotify').matchedWorks, 1);
-  assert.throws(() => integrationSync(s, 'nope'), /unknown integration/);
+test('real integrations: live / needs-key / manual statuses, nothing simulated', () => {
+  const byId = Object.fromEntries(integrationStatus().map((p) => [p.id, p]));
+  assert.equal(Object.keys(byId).length, 5);
+  assert.equal(byId.musicbrainz.status, 'live');
+  assert.equal(byId.youtube.status, 'live');
+  assert.equal(byId.spotify.status, spotifyConfigured() ? 'live' : 'needs-key');
+  assert.equal(byId.mlc.status, 'manual');
+  assert.equal(byId.cisac.status, 'manual');
+  assert.ok(integrationStatus().every((p) => p.mock !== true));
+  assert.ok(integrationStatus().every((p) => p.description && p.hint));
+  // Parsers: real MusicBrainz + YouTube payloads shape correctly.
+  const mb = parseMusicBrainzRecording({ count: 1, recordings: [{ id: 'mb-1', title: 'Midnight Signal',
+    'artist-credit': [{ name: 'Aria Vale' }], length: 210000, score: 100,
+    isrcs: ['USRC17607839'], releases: [{ title: 'Midnight', date: '2026-01-01', country: 'US', status: 'Official' }] }] });
+  assert.equal(mb.title, 'Midnight Signal'); assert.equal(mb.artist, 'Aria Vale');
+  assert.deepEqual(mb.isrcs, ['USRC17607839']); assert.equal(mb.releases[0].title, 'Midnight');
+  assert.equal(parseMusicBrainzRecording({ recordings: [] }), null);
+  const yt = parseYoutubeOembed({ title: 'Clip', author_name: 'Vale', author_url: 'https://youtube.com/@vale',
+    thumbnail_url: 'https://i.ytimg.com/vi/x/hq.jpg', width: 480, height: 270 });
+  assert.equal(yt.title, 'Clip'); assert.equal(yt.author, 'Vale');
+  assert.equal(parseYoutubeOembed({}), null);
 });
 
-test('auth stub: demo mode open, token guard accepts header and Bearer, rejects others', () => {
+test('real auth: accounts exist, token guard accepts header and Bearer, rejects others', () => {
   delete process.env.RIGHTSRAIL_TOKEN;
-  assert.equal(authStatus().mode, 'demo');
+  assert.equal(authStatus().mode, 'accounts');
+  assert.equal(authStatus().stub, false);
+  assert.equal(authStatus().accounts, true);
   assert.equal(verifyToken({ headers: {} }).ok, true);
   process.env.RIGHTSRAIL_TOKEN = 'secret-token';
   try {
@@ -102,11 +110,13 @@ test('HTTP: integrations page, CSV import, reports/claims/payouts CSV, auth stat
   assert.ok(PAGES['/integrations']);
   const page = await fetch(base + '/integrations');
   assert.equal(page.status, 200);
-  assert.match(await page.text(), /Mock matching/);
+  assert.match(await page.text(), /Nothing here is simulated/);
 
   const auth = await (await fetch(base + '/api/auth/status')).json();
-  assert.equal(auth.mode, 'demo');
-  assert.equal(auth.stub, true);
+  assert.equal(auth.mode, 'accounts');
+  assert.equal(auth.stub, false);
+  assert.equal(auth.accounts, true);
+  assert.ok(auth.storage && auth.storage.backend);
 
   const csv = 'title,type,isrc,creators,splits,rights_holder,territory,release_date\n'
     + 'HTTP Import,music,USRC17607839,"Aria Vale (writer)","Aria Vale 100%",Vale Records,Worldwide,2026-01-01\n'
@@ -128,12 +138,18 @@ test('HTTP: integrations page, CSV import, reports/claims/payouts CSV, auth stat
     assert.match(r.headers.get('content-type'), /text\/csv/, p);
     assert.ok((await r.text()).length > 10, p);
   }
-  const sync = await fetch(base + '/api/integrations/spotify/sync', { method: 'POST',
+  // MLC has no public API: sync is an honest manual answer, never a fake match.
+  const mlc = await fetch(base + '/api/integrations/mlc/sync', { method: 'POST',
     headers: { 'content-type': 'application/json' }, body: '{}' });
-  assert.equal(sync.status, 200);
-  const syncJson = await sync.json();
-  assert.equal(syncJson.mock, true);
-  assert.equal(syncJson.matchedWorks, 1);
+  assert.equal(mlc.status, 200);
+  const mlcJson = await mlc.json();
+  assert.equal(mlcJson.status, 'manual');
+  assert.match(mlcJson.note, /no public lookup API/);
+  // Spotify without keys: honest needs-key, never simulated data.
+  const spot = await fetch(base + '/api/integrations/spotify/sync', { method: 'POST',
+    headers: { 'content-type': 'application/json' }, body: '{}' });
+  assert.equal(spot.status, 503);
+  assert.equal((await spot.json()).status, 'needs-key');
   const badSync = await fetch(base + '/api/integrations/nope/sync', { method: 'POST',
     headers: { 'content-type': 'application/json' }, body: '{}' });
   assert.equal(badSync.status, 400);
@@ -146,7 +162,7 @@ test('tour + import UI shipped: shared.js tour, works import card, reports expor
   assert.match(read('public/pages/works.html'), /Import catalogue \(CSV\)/);
   assert.match(read('public/pages/works.html'), /csvFile/);
   assert.match(read('public/pages/reports.html'), /reports\.csv/);
-  assert.match(read('public/pages/integrations.html'), /Mock only/);
-  assert.match(read('public/js/integrations.js'), /mock sync/);
+  assert.match(read('public/pages/integrations.html'), /Nothing here is simulated/);
+  assert.match(read('public/js/integrations.js'), /live sync/);
   assert.match(read('src/auth.mjs'), /verifyToken/);
 });

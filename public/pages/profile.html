@@ -1,5 +1,32 @@
-<div class="page-head"><div><h1>Profile</h1><p>Local creator profile — stored on this device, no account sign-in yet.</p></div></div>
+<div class="page-head"><div><h1>Profile</h1><p>Your RightsRail account — register or sign in for your own private catalogue.</p></div></div>
+<section class="card" id="accountCard">
+  <h2>Account</h2>
+  <p id="accountState" class="mut">Checking sign-in…</p>
+  <div id="accountSignedOut">
+    <form id="accountForm">
+      <div class="grid c2">
+        <div class="field"><label for="acctName">Display name</label><input id="acctName" placeholder="Your artist / company name"></div>
+        <div class="field"><label for="acctEmail">Email *</label><input id="acctEmail" type="email" required placeholder="you@example.com"></div>
+        <div class="field"><label for="acctPassword">Password * (8+ characters)</label><input id="acctPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></div>
+      </div>
+      <div class="toolbar">
+        <button class="btn" type="submit" data-mode="register">Create account</button>
+        <button class="btn ghost" type="button" id="loginBtn">Sign in</button>
+      </div>
+      <p class="hint">Your password is salted and hashed on the server — never stored in plain text. Your catalogue becomes private to this account; without signing in you use the shared demo workspace.</p>
+    </form>
+  </div>
+  <div id="accountSignedIn" hidden>
+    <p>Signed in as <b id="accountEmail"></b>. Your works, claims, payouts and setlists are private to this account.</p>
+    <div class="toolbar">
+      <button class="btn ghost" type="button" id="logoutBtn">Sign out</button>
+      <button class="btn ghost" type="button" id="deleteAccountBtn">Delete my account + catalogue</button>
+    </div>
+    <p class="hint">Deleting removes your account and its whole catalogue permanently. Export a CSV first if you want to keep it.</p>
+  </div>
+</section>
 <form id="profileForm" class="card">
+  <h2>Local creator profile</h2>
   <div class="grid c2">
     <div class="field"><label for="name">Display name</label><input id="name" placeholder="Your artist / company name"></div>
     <div class="field"><label for="role">Role</label><input id="role" placeholder="Independent artist, label, filmmaker…"></div>
@@ -8,5 +35,5 @@
   </div>
   <div class="field"><label for="bio">About your catalogue</label><textarea id="bio" rows="3"></textarea></div>
   <button class="btn" type="submit">Save profile</button>
-  <p class="hint">Saved only in this browser. RightsRail has no accounts yet — see <a href="/privacy">Privacy</a>.</p>
+  <p class="hint">Saved only in this browser. Your account above is server-side; this local profile is display details for this device. See <a href="/privacy">Privacy</a>.</p>
 </form>

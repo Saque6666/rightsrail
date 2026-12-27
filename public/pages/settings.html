@@ -7,8 +7,8 @@
 <button class="btn" id="saveSettings" type="button">Save settings</button></section>
 <section class="card" style="margin-top:16px"><h3>Your data — honest notes</h3>
 <ul class="checklist">
-<li>This is a <b>demo workspace</b>: data is stored server-side in ephemeral storage (on Vercel, a temporary <code>/tmp</code> file) and can reset on redeploy or cold start.</li>
-<li>There is <b>no real account sign-in or database</b> yet — your profile and preferences live in this browser's local storage.</li>
+<li>Storage is <b>persistent</b>: your data lives in a Vercel Blob store when connected (falling back to a server file locally), so it survives redeploys and cold starts. Without a Blob store, Vercel falls back to a temporary <code>/tmp</code> file that can reset — see <a href="/api/health">API health</a> for the active backend.</li>
+<li><b>Real accounts:</b> register or sign in on <a href="/profile">Profile</a> and your catalogue becomes private to your account. Without signing in you use the shared demo workspace. Profile display details and preferences still live in this browser's local storage.</li>
 <li>Export regularly: <a href="/api/export.csv">works CSV</a> and per-work evidence packs keep your proof portable.</li>
 <li>Sample data is clearly sample data. Delete or edit it freely.</li>
 </ul>

@@ -26,6 +26,20 @@
     el.className = 'pill ' + (sum === 100 ? 'ok' : 'warn');
     return sum;
   }
+  $('#mbLookup').addEventListener('click', async () => {
+    const isrc = $('#isrc').value.trim();
+    const out = $('#mbLookupResult');
+    if (!isrc) { out.textContent = 'Enter an ISRC first.'; return; }
+    out.textContent = 'Looking up on MusicBrainz…';
+    try {
+      const r = await api('/api/lookup/musicbrainz?isrc=' + encodeURIComponent(isrc));
+      if (!r.recording) { out.textContent = 'No recording found for that ISRC.'; return; }
+      if (!$('#title').value.trim()) $('#title').value = r.recording.title || '';
+      if (r.recording.artist && !$('#creators').value.trim()) $('#creators').value = r.recording.artist;
+      out.textContent = `Found live: ${r.recording.title} — ${r.recording.artist || 'unknown artist'}. Title/creators filled in where blank.`;
+      toast('MusicBrainz match found');
+    } catch (err) { out.textContent = ''; showError(err); }
+  });
   addRow('', '', 100); total();
   $('#addSplit').addEventListener('click', () => addRow());
   $('#workForm').addEventListener('submit', async (e) => {

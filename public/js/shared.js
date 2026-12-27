@@ -43,7 +43,18 @@
     addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
   }
 
-  // --- profile / settings from localStorage ---
+  // --- account state (server) + profile / settings from localStorage ---
+  (async () => {
+    try {
+      const me = await api('/api/auth/me');
+      if (me.authenticated) {
+        if ($('#avatarInitials')) $('#avatarInitials').textContent = (me.user.name || 'RR').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+        if ($('#avatarName')) $('#avatarName').textContent = me.user.name;
+        if ($('#profileMenuName')) $('#profileMenuName').textContent = me.user.name;
+        if ($('#profileMenuSub')) $('#profileMenuSub').textContent = `${me.user.email} · private catalogue`;
+      }
+    } catch {}
+  })();
   const profile = store.get('profile', { name: 'Creator', role: 'Independent creator' });
   const initials = (profile.name || 'RR').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   if ($('#avatarInitials')) $('#avatarInitials').textContent = initials;
@@ -133,7 +144,7 @@
     { sel: '[data-nav="works"]', title: 'Works registry', text: 'Register every work with ISRC/ISWC, creators and splits totalling exactly 100%. Import a whole catalogue by CSV.' },
     { sel: '[data-nav="claims"]', title: 'Claims', text: 'Usage, piracy and AI-clone claims, routed by readiness — then export an evidence pack to submit yourself.' },
     { sel: '[data-nav="payouts"]', title: 'Payouts', text: 'Expected, due-soon and overdue royalties in 1–30 / 31–60 / 60+ day aging buckets. Mark each received.' },
-    { sel: '[data-nav="reports"]', title: 'Reports & integrations', text: 'Health bands, claims mix and payout aging — exportable as CSV — plus mock Spotify, YouTube, MLC and CISAC matching.' },
+    { sel: '[data-nav="reports"]', title: 'Reports & integrations', text: 'Health bands, claims mix and payout aging — exportable as CSV — plus live MusicBrainz and YouTube lookups, a real Spotify connector, and manual MLC/CISAC matching.' },
     { sel: '#installBtn', title: 'Install RightsRail', text: 'Install it for one-tap access that works offline. That is the tour — register your first work to start.' },
   ];
   function startTour() {

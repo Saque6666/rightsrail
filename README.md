@@ -31,29 +31,50 @@ dependencies (Node ≥ 18 standard library only).
   bad rows are skipped and listed, never half-imported.
 - **Reports/claims/payouts CSV export** — `/api/reports.csv`, `/api/claims.csv`,
   `/api/payouts.csv` alongside the works export.
-- **Mock integrations** — `/integrations`: Spotify, YouTube, MLC and CISAC
-  simulated matching by ISRC/ISWC. Clearly labelled mock; no live accounts,
-  no data leaves RightsRail.
+- **Real integrations** — `/integrations`: MusicBrainz ISRC lookup and
+  YouTube oEmbed run **live** with no key; Spotify is a real connector
+  (`SPOTIFY_CLIENT_ID` + `SPOTIFY_CLIENT_SECRET`) that reports `needs-key`
+  until keys are set; MLC/CISAC have no public API, so matching there is
+  manual via your evidence pack. Nothing is simulated.
 - **Onboarding tour** — first-run dialog plus a replayable 6-step guided tour
   (Help → “Take the guided tour”, or the sidebar footer).
-- **Backend-ready API/auth stub** — `src/auth.mjs`: `GET /api/auth/status`
-  reports demo vs token-guarded mode; with `RIGHTSRAIL_TOKEN` set, write APIs
-  need `x-rightsrail-token` or `Authorization: Bearer <token>`. Wire a real
-  identity provider / key store before handling real royalties.
+- **Real accounts + per-user catalogues** — `src/auth.mjs`: register with
+  email + password (scrypt-hashed, salted; sessions are hashed random
+  tokens in an HttpOnly cookie). Each account sees only its own works,
+  claims, payouts and setlists; without signing in you use the shared demo
+  workspace. `GET /api/auth/me` reports who you are; `DELETE /api/auth/me`
+  removes the account and its whole catalogue. With `RIGHTSRAIL_TOKEN`
+  set, anonymous writes still need `x-rightsrail-token` or
+  `Authorization: Bearer <token>` (signed-in accounts use their session).
 - **Installable PWA** — manifest (standalone, shortcuts, screenshots,
   maskable icon), service worker precaching every module page and **never
   caching API responses**, engagement-gated install popup with dismissal
   cooldown and iOS Share → Add to Home Screen instructions, mobile bottom
   nav + desktop sidebar.
 
+## Storage & accounts (real, v1.2.0)
+
+- **Persistent storage**: a Vercel Blob store (`rightsrail-data`, region
+  `bom1`, private) holds one object, `rightsrail/data.json`, via the Blob
+  REST API when `BLOB_READ_WRITE_TOKEN` is set — it is set automatically
+  when the store is connected to the project. Fallback chain: Blob → file
+  (`RIGHTSRAIL_DATA`, or `data/rightsrail.json` locally,
+  `/tmp/rightsrail-data.json` on Vercel without a Blob store) → memory.
+  `GET /api/health` reports the active backend under `storage`.
+  Without a Blob store, Vercel data can still reset (the `/tmp` fallback).
+- **Real accounts**: see above. The demo workspace (no sign-in) is shared —
+  anyone with the URL can view and edit demo data. Optional operator guard:
+  set `RIGHTSRAIL_TOKEN` and send header `x-rightsrail-token`.
+
 ## Honest limits
 
-- **Demo/ephemeral storage**: on Vercel data lives in a `/tmp` JSON file and
-  can reset on redeploy/cold start. Locally it persists to
-  `data/rightsrail.json` (git-ignored).
-- **No real auth/DB yet**: profile/preferences are browser-local; anyone
-  with the URL can edit the demo workspace. Optional API guard:
-  set `RIGHTSRAIL_TOKEN` and send header `x-rightsrail-token`.
+- **No legal advice.** RightsRail is a registry/evidence tool, not a law firm.
+- **Claims are evidence packs, not takedown filing.** You submit them
+  yourself; RightsRail never files or messages in your name.
+- **MLC/CISAC have no public API** — matching there is manual, never simulated.
+- **Spotify / YouTube Data API need keys** (`SPOTIFY_CLIENT_ID` +
+  `SPOTIFY_CLIENT_SECRET`, `YOUTUBE_API_KEY`) — until set, Spotify reports
+  `needs-key` and returns no data; YouTube oEmbed works keyless.
 - **No legal advice.** RightsRail is a registry/evidence tool, not a law firm.
 - **Claims are evidence packs, not takedown filing.** You submit them
   yourself; RightsRail never files or messages in your name.
@@ -65,7 +86,9 @@ Pages: `/` `/dashboard` `/works` `/works/new` `/works/:id` `/claims`
 `/notifications` `/help` `/about` `/contact` `/privacy` `/terms`
 `/install` `/offline` (+ styled 404).
 
-APIs: `GET /api/health` · `GET /api/auth/status` · `GET|POST /api/works` ·
+APIs: `GET /api/health` · `GET /api/auth/status` · `POST /api/auth/register|login|logout` ·
+`GET|DELETE /api/auth/me` · `GET /api/lookup/musicbrainz?isrc=|q=` ·
+`GET /api/lookup/youtube?url=` · `GET|POST /api/works` ·
 `POST /api/works/import` · `GET /api/works/template.csv` · `GET|PUT|DELETE
 /api/works/:id` · `GET /api/works/:id/evidence-pack[?download=1]` ·
 `GET|POST /api/claims` · `GET|PUT /api/claims/:id` · `GET|POST
@@ -73,7 +96,8 @@ APIs: `GET /api/health` · `GET /api/auth/status` · `GET|POST /api/works` ·
 /api/setlists` · `GET /api/reports` · `GET /api/summary` · `GET
 /api/alerts` · `GET /api/export.csv` · `GET /api/reports.csv` ·
 `GET /api/claims.csv` · `GET /api/payouts.csv` · `GET /api/integrations` ·
-`POST /api/integrations/:provider/sync` (mock) · `POST /api/demo/seed`.
+`POST /api/integrations/:provider/sync` (live for MusicBrainz/YouTube/Spotify-with-keys;
+manual answer for MLC/CISAC; `needs-key` for Spotify without keys) · `POST /api/demo/seed`.
 
 CSV import format: header `title,type,status,isrc,iswc,creators,splits,rights_holder,territory,release_date,notes`;
 creators as `Name (role); Name (role)`, splits as `Name 60%; Name 40%` totalling 100%.
@@ -95,5 +119,10 @@ chrome in `src/layout.mjs`, zero-dep server in `src/server.mjs`
 `vercel.json` is `{}` — Vercel auto-detects the Node server entry
 (`src/server.mjs` default-exports the HTTP server). Import
 `github.com/Saque6666/rightsrail` in Vercel, framework preset "Other",
-no build command, then deploy. Expect ephemeral `/tmp` storage as noted
-above; set `RIGHTSRAIL_TOKEN` in project env vars to guard write APIs.
+no build command, then deploy. Storage: connect a Vercel Blob store named
+`rightsrail-data` (already connected — `BLOB_READ_WRITE_TOKEN` is set
+automatically for production/preview/development) so data persists across
+redeploys; without it the `/tmp` fallback can reset. Set
+`RIGHTSRAIL_TOKEN` in project env vars to guard anonymous write APIs, and
+`SPOTIFY_CLIENT_ID`/`SPOTIFY_CLIENT_SECRET` (+ `YOUTUBE_API_KEY` for the
+full YouTube Data API) to enable those connectors.

@@ -1,7 +1,7 @@
 // RightsRail shared layout — deep purple/violet + gold/coral entertainment brand.
 // Every module is its own route/view/script; this file owns sidebar, app
 // header, public header, full footer, onboarding, dialog and toast.
-export const VERSION = '1.1.2';
+export const VERSION = '1.2.0';
 export const BRAND = { name: 'RightsRail', tagline: 'Prove it. Claim it. Get paid.',
   purple: '#2a0a4a', violet: '#7c3aed', gold: '#f5b942', coral: '#ff6b5e', owner: 'SAQUE' };
 
@@ -83,7 +83,7 @@ function head({ title, description }) {
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RightsRail">
-<link rel="stylesheet" href="/styles.css?v=1.1.2">
+<link rel="stylesheet" href="/styles.css?v=1.2.0">
 <script>try{var t=JSON.parse(localStorage.getItem('rightsrail-settings')||'{}').theme;if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}</script>
 </head>`;
 }
@@ -105,7 +105,7 @@ const dialogAndToast = `
     <li><b>Fix metadata health</b> — a claim-ready score makes usage, piracy and AI-clone claims hard to dispute.</li>
     <li><b>Claim and get paid</b> — export an evidence pack, submit it yourself, and track every payout to received.</li>
   </ol>
-  <p class="mut">Honest note: RightsRail prepares evidence packs — it does not file takedowns or give legal advice. This workspace uses demo storage; see <a href="/settings">Settings</a>.</p>
+  <p class="mut">Honest note: RightsRail prepares evidence packs — it does not file takedowns or give legal advice. Data persists server-side; register on Profile for a private catalogue. See <a href="/settings">Settings</a>.</p>
   <div class="toolbar">
     <button class="btn" type="button" data-onboard="sample">Load sample data</button>
     <a class="btn ghost" href="/works/new" data-onboard="create">Register my first work</a>
@@ -151,7 +151,7 @@ const headerActions = `
     <button class="avatar-btn" id="profileBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Account menu">
       <span class="avatar" id="avatarInitials">RR</span><span class="avatar-name" id="avatarName">Creator</span></button>
     <div class="menu-panel" id="profilePanel" role="menu" hidden>
-      <div class="panel-head"><div><b id="profileMenuName">Creator</b><br><span class="mut" id="profileMenuSub">Local profile · no account sign-in yet</span><br><span class="mut"><b>SAQUE</b></span></div></div>
+      <div class="panel-head"><div><b id="profileMenuName">Creator</b><br><span class="mut" id="profileMenuSub">Demo workspace — sign in on Profile for your own catalogue</span><br><span class="mut"><b>SAQUE</b></span></div></div>
       <a role="menuitem" href="/profile">${icon('user', 17)} Profile</a>
       <a role="menuitem" href="/notifications">${icon('bell', 17)} Notifications</a>
       <a role="menuitem" href="/settings">${icon('gear', 17)} Settings</a>
@@ -222,9 +222,9 @@ ${siteFooter()}
 </div>
 ${bottomNav(active)}
 ${dialogAndToast}
-<script src="/js/install-core.js?v=1.1.2" defer></script>
-<script src="/js/shared.js?v=1.1.2" defer></script>
-${script ? `<script src="/js/${esc(script)}?v=1.1.2" defer></script>` : ''}
+<script src="/js/install-core.js?v=1.2.0" defer></script>
+<script src="/js/shared.js?v=1.2.0" defer></script>
+${script ? `<script src="/js/${esc(script)}?v=1.2.0" defer></script>` : ''}
 </body>
 </html>`;
 }
@@ -252,9 +252,9 @@ ${body}
 </main>
 ${siteFooter()}
 ${dialogAndToast}
-<script src="/js/install-core.js?v=1.1.2" defer></script>
-<script src="/js/shared.js?v=1.1.2" defer></script>
-${script ? `<script src="/js/${esc(script)}?v=1.1.2" defer></script>` : ''}
+<script src="/js/install-core.js?v=1.2.0" defer></script>
+<script src="/js/shared.js?v=1.2.0" defer></script>
+${script ? `<script src="/js/${esc(script)}?v=1.2.0" defer></script>` : ''}
 </body>
 </html>`;
 }

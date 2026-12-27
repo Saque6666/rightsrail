@@ -3,7 +3,7 @@
   <div class="grid c2">
     <div class="field"><label for="title">Title *</label><input id="title" required placeholder="e.g. Midnight Signal"></div>
     <div class="field"><label for="type">Type</label><select id="type"><option>music</option><option>film</option><option>video</option><option>live</option><option>other</option></select></div>
-    <div class="field"><label for="isrc">ISRC (recording)</label><input id="isrc" placeholder="USRC17607839"><p class="hint">12 characters: country + registrant + year + designation.</p></div>
+    <div class="field"><label for="isrc">ISRC (recording)</label><input id="isrc" placeholder="USRC17607839"><p class="hint">12 characters: country + registrant + year + designation.</p><button class="btn ghost small" type="button" id="mbLookup">Look up ISRC on MusicBrainz</button> <span id="mbLookupResult" class="mut"></span></div>
     <div class="field"><label for="iswc">ISWC (composition)</label><input id="iswc" placeholder="T0345246801"><p class="hint">T followed by 10 digits.</p></div>
     <div class="field"><label for="rightsHolder">Rights holder</label><input id="rightsHolder" placeholder="e.g. Vale Records"></div>
     <div class="field"><label for="territory">Territory</label><input id="territory" value="Worldwide"></div>

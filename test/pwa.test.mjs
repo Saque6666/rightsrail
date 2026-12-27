@@ -59,11 +59,15 @@ test('brand: SAQUE only — no founder name, no local references', () => {
 test('honest limits stated in product', () => {
   const all = ['public/pages/help.html', 'public/pages/terms.html', 'public/pages/settings.html',
     'public/pages/landing.html', 'README.md'].map(read).join('\n');
-  assert.match(all, /ephemeral/i);
-  assert.match(all, /no (real )?(account|auth)/i);
+  assert.match(all, /persistent/i);
+  assert.match(all, /private catalogue/i);
   assert.match(all, /not legal advice/i);
   assert.match(all, /evidence packs?/i);
   assert.match(all, /does not file takedowns/i);
+  assert.match(all, /no public API/i); // MLC / CISAC
+  assert.match(all, /needs keys/i); // Spotify
+  assert.doesNotMatch(all, /mock integrations/i);
+  assert.doesNotMatch(all, /no real account/i);
 });
 test('gold button label is visible (no gold-on-gold cascade)', () => {
   const css = read('public/styles.css');
@@ -80,7 +84,7 @@ test('gold button label is visible (no gold-on-gold cascade)', () => {
   // installed PWA cannot blank it; CSS version-query cache-busts styles.
   assert.match(landing, /class="btn gold"[^>]*style="color:#2a1800!important[^"]*"><span style="color:#2a1800!important">Register your first work<\/span>/);
   assert.match(css, /a\.btn\.gold[^{]*\{color:#2a1800!important/);
-  assert.match(read('src/layout.mjs'), /\/styles\.css\?v=1\.1\.2/);
+  assert.match(read('src/layout.mjs'), /\/styles\.css\?v=1\.2\.0/);
   assert.match(read('public/sw.js'), /network-first/);
 });
 test('vercel.json is empty object; server default-exports', () => {
