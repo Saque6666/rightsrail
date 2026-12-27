@@ -26,12 +26,22 @@ test('accounts: register, login, wrong password rejected, sessions resolve', () 
 });
 
 // ---- unit: Blob adapter round-trips through stubbed fetch ----
-test('blob adapter: save PUTs one fixed object, load GETs it back', async () => {
+test('blob adapter: save PUTs one fixed object, load lists then downloads it', async () => {
   let saved = null;
   const stub = async (url, opts = {}) => {
-    if (opts.method === 'PUT') { saved = JSON.parse(opts.body); return { ok: true, status: 200, json: async () => ({ url }) }; }
+    if (opts.method === 'PUT') {
+      assert.match(url, /vercel\.com\/api\/blob\/\?pathname=rightsrail%2Fdata\.json/);
+      assert.equal(opts.headers['x-add-random-suffix'], '0');
+      assert.equal(opts.headers['x-allow-overwrite'], '1');
+      saved = JSON.parse(opts.body);
+      return { ok: true, status: 200, json: async () => ({ url, downloadUrl: 'https://example.invalid/dl' }) };
+    }
+    if (String(url).includes('/api/blob/')) {
+      return { ok: true, status: 200, json: async () => ({ blobs: saved
+        ? [{ pathname: 'rightsrail/data.json', downloadUrl: 'https://example.invalid/dl' }] : [] }) };
+    }
     if (saved) return { ok: true, status: 200, json: async () => saved };
-    return { ok: false, status: 404, json: async () => ({}) };
+    return { ok: false, status: 404, text: async () => 'not found', json: async () => ({}) };
   };
   const adapter = new BlobAdapter(stub);
   assert.equal(await adapter.load(), null);

@@ -3,6 +3,12 @@
 //   1. Vercel Blob (BLOB_READ_WRITE_TOKEN, set automatically when a Blob
 //      store is connected to the Vercel project) — survives redeploys and
 //      cold starts. State lives at one fixed object: rightsrail/data.json.
+//      Writes/reads use the same HTTP API the official @vercel/blob SDK
+//      uses (PUT/GET https://vercel.com/api/blob/?pathname=… with
+//      `x-api-version`, `x-add-random-suffix: 0` and `x-allow-overwrite: 1`;
+//      reads go through the list endpoint to get the blob's download URL,
+//      which works for private stores too). Blob error bodies are included
+//      in thrown errors so a failed write is diagnosable, never silent.
 //   2. File (RIGHTSRAIL_DATA, or data/rightsrail.json locally,
 //      /tmp/rightsrail-data.json on Vercel without a Blob store).
 //   3. In-memory only (used when dataFile is null, e.g. tests).
@@ -14,29 +20,48 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const BLOB_PATHNAME = 'rightsrail/data.json';
-const BLOB_BASE = 'https://blob.vercel-storage.com';
+export const BLOB_API = 'https://vercel.com/api/blob';
+export const BLOB_API_VERSION = '11';
 
 export function blobConfigured() { return !!process.env.BLOB_READ_WRITE_TOKEN; }
 
+const blobHeaders = () => ({
+  authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}`,
+  'x-api-version': BLOB_API_VERSION,
+});
+async function blobError(res, what) {
+  const text = await res.text().catch(() => '');
+  throw new Error(`blob ${what} failed (${res.status})${text ? `: ${text.slice(0, 300)}` : ''}`);
+}
+async function blobList(fetchImpl) {
+  const url = `${BLOB_API}/?prefix=${encodeURIComponent('rightsrail/')}&limit=10`;
+  const res = await fetchImpl(url, { headers: blobHeaders() });
+  if (!res.ok) await blobError(res, 'list');
+  const data = await res.json();
+  return (data?.blobs || []).find((b) => b.pathname === BLOB_PATHNAME) || null;
+}
 async function blobGet(fetchImpl) {
-  const res = await fetchImpl(`${BLOB_BASE}/${BLOB_PATHNAME}`, {
-    headers: { authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}` },
-  });
+  const found = await blobList(fetchImpl);
+  if (!found?.downloadUrl && !found?.url) return null;
+  const res = await fetchImpl(found.downloadUrl || found.url);
   if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`blob read failed (${res.status})`);
+  if (!res.ok) await blobError(res, 'read');
   return res.json();
 }
 async function blobPut(state, fetchImpl) {
-  const res = await fetchImpl(`${BLOB_BASE}/${BLOB_PATHNAME}`, {
+  const body = JSON.stringify(state);
+  const res = await fetchImpl(`${BLOB_API}/?pathname=${encodeURIComponent(BLOB_PATHNAME)}`, {
     method: 'PUT',
     headers: {
-      authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}`,
+      ...blobHeaders(),
       'x-content-type': 'application/json',
       'x-add-random-suffix': '0',
+      'x-allow-overwrite': '1',
+      'x-content-length': String(Buffer.byteLength(body)),
     },
-    body: JSON.stringify(state),
+    body,
   });
-  if (!res.ok) throw new Error(`blob write failed (${res.status})`);
+  if (!res.ok) await blobError(res, 'write');
   return res.json().catch(() => ({}));
 }
 
