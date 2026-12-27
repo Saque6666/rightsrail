@@ -33,6 +33,7 @@ test('blob adapter: save PUTs one fixed object, load lists then downloads it', a
       assert.match(url, /vercel\.com\/api\/blob\/\?pathname=rightsrail%2Fdata\.json/);
       assert.equal(opts.headers['x-add-random-suffix'], '0');
       assert.equal(opts.headers['x-allow-overwrite'], '1');
+      assert.equal(opts.headers['x-vercel-blob-access'], 'private');
       saved = JSON.parse(opts.body);
       return { ok: true, status: 200, json: async () => ({ url, downloadUrl: 'https://example.invalid/dl' }) };
     }

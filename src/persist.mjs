@@ -54,6 +54,7 @@ async function blobPut(state, fetchImpl) {
     method: 'PUT',
     headers: {
       ...blobHeaders(),
+      'x-vercel-blob-access': 'private',
       'x-content-type': 'application/json',
       'x-add-random-suffix': '0',
       'x-allow-overwrite': '1',
